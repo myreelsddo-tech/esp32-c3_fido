@@ -1,0 +1,25 @@
+name: Build Official Pico FIDO ESP32-C3
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Pico FIDO
+        uses: actions/checkout@v4
+        with:
+          repository: 'polhenarejos/pico-fido'
+          submodules: 'recursive'
+      - name: Setup ESP-IDF
+        uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: v5.3.1
+          target: esp32c3
+          command: |
+            idf.py -B build -DENABLE_BLE=1 -DBOARD=esp32c3 build
+            esptool.py --chip esp32c3 merge_bin -o build/pico_fido_esp32c3_merged.bin @build/flash_args
+      - name: Upload Merged Binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: pico-fido-esp32c3-ble
+          path: build/pico_fido_esp32c3_merged.bin
