@@ -1,0 +1,29 @@
+name: Build ESP32-C3 FIDO2
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout FIDO2 BLE Repo
+        uses: actions/checkout@v4
+        with:
+          repository: 'gmasson/esp32-ble-fido2'
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32 Core & NimBLE
+        run: |
+          arduino-cli core update-index --additional-urls https://github.io
+          arduino-cli core install esp32:esp32 --additional-urls https://github.io
+          arduino-cli lib install "NimBLE-Arduino"
+      - name: Patch Button Pin to GPIO 9
+        run: |
+          find . -type f \( -name "*.ino" -o -name "*.h" -o -name "*.cpp" \) -exec sed -i 's/BUTTON_PIN 0/BUTTON_PIN 9/g' {} +
+      - name: Compile
+        run: |
+          arduino-cli compile --fqbn esp32:esp32:esp32c3 --export-binaries .
+      - name: Upload Binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32c3-fido2-firmware
+          path: build/esp32.esp32.esp32c3/*.bin
